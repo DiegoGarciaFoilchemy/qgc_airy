@@ -25,6 +25,10 @@ Item {
 
     property Fact   _editorDialogFact: Fact { }
     property int    _rowHeight:         ScreenTools.defaultFontPixelHeight * 2
+    /// Text size and row height of the parameter table. A taller row shows
+    /// fewer parameters on the screen, which makes the list easier to read.
+    property real   _parameterPointSize: ScreenTools.defaultFontPointSize * 1.15
+    property int    _parameterRowHeight: Math.round(ScreenTools.defaultFontPixelHeight * 1.8)
     property int    _rowWidth:          10 // Dynamic adjusted at runtime
     property bool   _searchFilter:      searchText.text.trim() != "" || controller.showModifiedOnly  ///< true: showing results of search
     property var    _searchResults      ///< List of parameter names from search results
@@ -246,7 +250,7 @@ Item {
         anchors.left:       _searchFilter ? parent.left : groupScroll.right
         anchors.right:      parent.right
         columnSpacing:      ScreenTools.defaultFontPixelWidth
-        rowSpacing:         ScreenTools.defaultFontPixelHeight / 4
+        rowSpacing:         Math.ceil(ScreenTools.defaultFontPixelHeight / 3)
         model:              controller.parameters
         contentWidth:       width
         clip:               true
@@ -268,12 +272,14 @@ Item {
 
         delegate: Item {
             implicitWidth:  label.contentWidth
-            implicitHeight: label.contentHeight
+            implicitHeight: _parameterRowHeight
             clip:           true
 
             QGCLabel {
                 id:                 label
+                anchors.verticalCenter: parent.verticalCenter
                 width:              column == 1 ? ScreenTools.defaultFontPixelWidth * 15 : contentWidth
+                font.pointSize:     _parameterPointSize
                 text:               column == 1 ? col1String() : display
                 color:              column == 1 ? col1Color() : qgcPal.text
                 maximumLineCount:   1

@@ -481,31 +481,36 @@ ApplicationWindow {
             height:         ScreenTools.toolbarHeight
             color:          qgcPal.toolbarBackground
 
-            RowLayout {
-                id:                 toolDrawerToolbarLayout
-                anchors.leftMargin: ScreenTools.defaultFontPixelWidth
-                anchors.left:       parent.left
-                anchors.top:        parent.top
-                anchors.bottom:     parent.bottom
-                spacing:            ScreenTools.defaultFontPixelWidth
-
-                // QGCLabel {
-                //     font.pointSize: ScreenTools.largeFontPointSize
-                //     text:           "<"
-                // }
+            // Exit button. The whole block is the touch target, because the text
+            // alone is a small target on a touch screen.
+            Rectangle {
+                id:                     exitButton
+                anchors.left:           parent.left
+                anchors.top:            parent.top
+                anchors.bottom:         parent.bottom
+                anchors.leftMargin:     2
+                anchors.topMargin:      2
+                anchors.bottomMargin:   2
+                width:                  Math.max(exitLabel.implicitWidth + ScreenTools.defaultFontPixelWidth * 2,
+                                                 ScreenTools.minTouchPixels * 3)
+                radius:                 ScreenTools.buttonBorderRadius
+                color:                  exitMouseArea.pressed ? qgcPal.buttonHighlight : qgcPal.button
 
                 QGCLabel {
-                    id:             toolbarDrawerText
-                    text:           qsTr("Exit") + " " + toolDrawer.toolTitle
-                    font.pointSize: ScreenTools.largeFontPointSize
+                    id:                 exitLabel
+                    anchors.centerIn:   parent
+                    text:               qsTr("Exit") + " " + toolDrawer.toolTitle
+                    font.pointSize:     ScreenTools.largeFontPointSize
+                    color:              exitMouseArea.pressed ? qgcPal.buttonHighlightText : qgcPal.buttonText
                 }
-            }
 
-            QGCMouseArea {
-                anchors.fill: toolDrawerToolbarLayout
-                onClicked: {
-                    if (mainWindow.allowViewSwitch()) {
-                        toolDrawer.visible = false
+                QGCMouseArea {
+                    id:             exitMouseArea
+                    anchors.fill:   parent
+                    onClicked: {
+                        if (mainWindow.allowViewSwitch()) {
+                            toolDrawer.visible = false
+                        }
                     }
                 }
             }

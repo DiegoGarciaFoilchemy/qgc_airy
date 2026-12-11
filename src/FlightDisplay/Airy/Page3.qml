@@ -6,6 +6,7 @@ import QGroundControl
 import QGroundControl.Controls
 import QGroundControl.Palette
 import QGroundControl.ScreenTools
+import QGroundControl.FactSystem
 import Qt5Compat.GraphicalEffects
 
 Item {
@@ -19,14 +20,18 @@ Item {
 
     readonly property real _unitPx:     14
 
+    /// Text scale for this page. _unitPx still sets the card and slider sizes,
+    /// so the text grows without moving the layout.
+    readonly property real _fontScale:  1.15
+
     property real _outerMarginX:        _unitPx * 0.3
     property real _outerMarginY:        _unitPx * 0.2
     property real _columnGap:           _unitPx * 0.6
     property real _cardWidth:           _unitPx * 23
     property real _cardMinHeight:       _unitPx * 1
     property real _rowSpacing:          _unitPx * 0.3
-    property real _titlePixelSize:      _unitPx * 1.3
-    property real _rowPixelSize:        _unitPx * 1.1
+    property real _titlePixelSize:      _unitPx * 1.3 * _fontScale
+    property real _rowPixelSize:        _unitPx * 1.1 * _fontScale
     property real _rowInlineSpacing:    _unitPx * 0.6
     property real _contentMarginX:      _unitPx * 0.95
     property real _contentMarginY:      _unitPx * 0.4
@@ -34,11 +39,29 @@ Item {
     property real _cardBottomPadding:   _unitPx * 2.
     property real _refillIndicatorSize: _unitPx * 1.2
     property real _refillPanelHeight:   _unitPx * 3.8
+    /// The FlyView bottom navigation bar (`Airy/FlyView.qml` navBar, 44 px) draws
+    /// over this page, so the scroll area stops above it and the lowest panel
+    /// stays reachable.
+    property real _bottomBarInset:      44
     property real _manualSliderWidth:   _unitPx * 3.8
     property real _foilIndicatorWidth:  _unitPx * 5
     property real _manualSliderGap:     _unitPx * 0.6
     property bool _manualControlExpanded: false
     property var _manualFoilAngles: [0, 0, 0, 0, 0, 0]
+
+    /// FCB_SIM_MAX_V parameter fact. Fetched lazily because no vehicle (and hence
+    /// no parameter list) is available yet when this page is created at startup.
+    property Fact _simMaxVoltageFact: null
+
+    /// Voltage setpoint limits and step (volts)
+    property real _simMaxVoltageStep: 0.2
+    property real _simMinVolts:       0
+    property real _simMaxVolts:       10
+
+    property real _voltageButtonSize: _refillPanelHeight - 2 * _contentMarginY
+
+    readonly property bool _canLowerSimVoltage: !!_simMaxVoltageFact && Number(_simMaxVoltageFact.rawValue) > _simMinVolts
+    readonly property bool _canRaiseSimVoltage: !!_simMaxVoltageFact && Number(_simMaxVoltageFact.rawValue) < _simMaxVolts
 
     property var foilCards: _buildFoilCards()
 
@@ -135,6 +158,93 @@ Item {
             _syncManualFoilAngles()
         } else {
             _manualFoilAngles = [0, 0, 0, 0, 0, 0]
+        }
+        _publishManualModeFlag()
+    }
+
+    /// The operator holds manual foil control and the link is up, so the foils
+    /// answer to the pages instead of the firmware.
+    function _manualFoilEngaged() {
+        return _manualControlExpanded
+                && !!vehicle
+                && !(vehicle.vehicleLinkManager && vehicle.vehicleLinkManager.communicationLost)
+    }
+
+    /// Copies the engaged state into the vehicle, which is what the rest of the
+    /// HMI reads as globals.activeVehicle.manualFoilControlActive.
+    function _publishManualModeFlag() {
+        if (vehicle) {
+            vehicle.manualFoilControlActive = _manualFoilEngaged()
+        }
+    }
+
+    /// Adjust FCB_SIM_MAX_V by delta volts, clamped to [_simMinVolts, _simMaxVolts].
+    function _adjustSimMaxVoltage(deltaVolts) {
+        if (!_simMaxVoltageFact) {
+            return
+        }
+        var newValue = Number(_simMaxVoltageFact.rawValue) + deltaVolts
+        // Round to 2 decimals to avoid floating point accumulation errors
+        newValue = Math.round(newValue * 100) / 100
+        if (newValue > _simMaxVolts) {
+            newValue = _simMaxVolts
+        } else if (newValue < _simMinVolts) {
+            newValue = _simMinVolts
+        }
+        _simMaxVoltageFact.value = newValue   // triggers PARAM_SET to vehicle
+    }
+
+    /// The fact is fetched through a temporary FactPanelController because the
+    /// controller captures the active vehicle in its constructor. The returned
+    /// Fact is owned by the vehicle's ParameterManager (CppOwnership), so it
+    /// survives destroying the temporary controller below.
+    Component {
+        id: factControllerComponent
+        FactPanelController { }
+    }
+
+    function _fetchParameterFact(name) {
+        if (!vehicle) {
+            return null
+        }
+        var controller = factControllerComponent.createObject(root)
+        // reportMissing = false: the parameter may simply not be loaded yet
+        var fact = controller.getParameterFact(-1, name, false)
+        controller.destroy()
+        return fact
+    }
+
+    function _fetchFacts() {
+        _simMaxVoltageFact = _fetchParameterFact("FCB_SIM_MAX_V")
+    }
+
+    Component.onCompleted: _fetchFacts()
+
+    onVehicleChanged: {
+        _fetchFacts()
+        _publishManualModeFlag()
+    }
+
+    // Re-fetch once the vehicle finishes downloading its parameters
+    Connections {
+        target: vehicle ? vehicle.parameterManager : null
+        function onParametersReadyChanged() {
+            root._fetchFacts()
+        }
+    }
+
+    // The flag follows the link state, because manual foil commands stop with it
+    Connections {
+        target: vehicle ? vehicle.vehicleLinkManager : null
+        function onCommunicationLostChanged() {
+            root._publishManualModeFlag()
+        }
+    }
+
+    // Manual control stops with the page, so the flag must not outlive it
+    Component.onDestruction: {
+        if (vehicle) {
+            vehicle.manualFoilControlActive = false
         }
     }
 
@@ -289,8 +399,11 @@ Item {
     Flickable {
         id: flickable
         anchors.fill: parent
+        anchors.bottomMargin: _bottomBarInset
         contentWidth: width
-        contentHeight: Math.max(refillValvePanel.y + refillValvePanel.height, manualControlPanel.y + manualControlPanel.height) + _outerMarginY
+        contentHeight: Math.max(simMaxVoltagePanel.y + simMaxVoltagePanel.height,
+                                Math.max(refillValvePanel.y + refillValvePanel.height,
+                                         manualControlPanel.y + manualControlPanel.height)) + _outerMarginY
         clip: true
 
         GridLayout {
@@ -499,14 +612,14 @@ Item {
                                     text: Number(sliderControl.value).toFixed(0) + modelData.manualUnit
                                     color: "#4aa3ff"
                                     font.bold: true
-                                    font.pixelSize: _unitPx
+                                    font.pixelSize: _unitPx * _fontScale
                                 }
 
                                 Label {
                                     Layout.alignment: Qt.AlignHCenter
                                     text: modelData.manualFrom + modelData.manualUnit
                                     color: qgcPal.text
-                                    font.pixelSize: _unitPx * 0.85
+                                    font.pixelSize: _unitPx * 0.85 * _fontScale
                                 }
 
                                 QGCSlider {
@@ -537,7 +650,7 @@ Item {
                                     Layout.alignment: Qt.AlignHCenter
                                     text: modelData.manualTo + modelData.manualUnit
                                     color: qgcPal.text
-                                    font.pixelSize: _unitPx * 0.85
+                                    font.pixelSize: _unitPx * 0.85 * _fontScale
                                 }
                             }
 
@@ -665,14 +778,14 @@ Item {
                         text: "REFILL VALVE"
                         color: qgcPal.text
                         font.bold: true
-                        font.pixelSize: _unitPx
+                        font.pixelSize: _unitPx * _fontScale
                     }
 
                     Label {
                         text: refillValvePanel.refillOpen ? "OPEN" : "CLOSED"
                         color: refillValvePanel.refillOpen ? "#4fe06b" : "#c8c8c8"
                         font.bold: true
-                        font.pixelSize: _unitPx * 1.25
+                        font.pixelSize: _unitPx * 1.25 * _fontScale
                     }
                 }
             }
@@ -721,14 +834,108 @@ Item {
                         text: "MANUAL CONTROL"
                         color: qgcPal.text
                         font.bold: true
-                        font.pixelSize: _unitPx
+                        font.pixelSize: _unitPx * _fontScale
                     }
 
                     Label {
                         text: manualControlPanel.manualControlOn ? "ON" : "OFF"
                         color: manualControlPanel.manualControlOn ? "#4aa3ff" : "#c8c8c8"
                         font.bold: true
-                        font.pixelSize: _unitPx * 1.25
+                        font.pixelSize: _unitPx * 1.25 * _fontScale
+                    }
+                }
+            }
+        }
+
+        // FCB_SIM_MAX_V control. Each press writes the parameter once, so the
+        // parameter channel sees a single PARAM_SET per step.
+        Rectangle {
+            id: simMaxVoltagePanel
+            x: gridLayout.x
+            y: refillValvePanel.y + refillValvePanel.height + _outerMarginY
+            width: _cardWidth
+            height: _refillPanelHeight
+            color: qgcPal.window
+            border.color: _simMaxVoltageFact ? "#4fe06b" : "#7a7a7a"
+            border.width: 2
+            radius: _cardCornerRadius
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: _rowInlineSpacing
+                anchors.rightMargin: _rowInlineSpacing
+                anchors.topMargin: _contentMarginY
+                anchors.bottomMargin: _contentMarginY
+                spacing: _rowInlineSpacing
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+
+                    Label {
+                        Layout.fillWidth: true
+                        text: "SIM MAX VOLTAGE"
+                        color: qgcPal.text
+                        font.bold: true
+                        font.pixelSize: _unitPx * _fontScale
+                    }
+
+                    Label {
+                        Layout.fillWidth: true
+                        text: _simMaxVoltageFact ? Number(_simMaxVoltageFact.rawValue).toFixed(1) + " V" : "N/A"
+                        color: _simMaxVoltageFact ? "#4fe06b" : "#c8c8c8"
+                        font.bold: true
+                        font.pixelSize: _unitPx * 1.25 * _fontScale
+                    }
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: _voltageButtonSize
+                    Layout.preferredHeight: _voltageButtonSize
+                    radius: _cardCornerRadius
+                    color: voltageDownArea.pressed ? "#4aa3ff" : "#2f2f2f"
+                    border.color: "#ffffff"
+                    border.width: 1
+                    opacity: _canLowerSimVoltage ? 1.0 : 0.45
+
+                    Label {
+                        anchors.centerIn: parent
+                        text: "\u2212"
+                        color: "white"
+                        font.bold: true
+                        font.pixelSize: _unitPx * 1.4 * _fontScale
+                    }
+
+                    MouseArea {
+                        id: voltageDownArea
+                        anchors.fill: parent
+                        enabled: _canLowerSimVoltage
+                        onClicked: _adjustSimMaxVoltage(-_simMaxVoltageStep)
+                    }
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: _voltageButtonSize
+                    Layout.preferredHeight: _voltageButtonSize
+                    radius: _cardCornerRadius
+                    color: voltageUpArea.pressed ? "#4aa3ff" : "#2f2f2f"
+                    border.color: "#ffffff"
+                    border.width: 1
+                    opacity: _canRaiseSimVoltage ? 1.0 : 0.45
+
+                    Label {
+                        anchors.centerIn: parent
+                        text: "+"
+                        color: "white"
+                        font.bold: true
+                        font.pixelSize: _unitPx * 1.4 * _fontScale
+                    }
+
+                    MouseArea {
+                        id: voltageUpArea
+                        anchors.fill: parent
+                        enabled: _canRaiseSimVoltage
+                        onClicked: _adjustSimMaxVoltage(_simMaxVoltageStep)
                     }
                 }
             }

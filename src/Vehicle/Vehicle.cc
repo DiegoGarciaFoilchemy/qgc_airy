@@ -1473,6 +1473,17 @@ void Vehicle::setJoystickEnabled(bool enabled)
     emit joystickEnabledChanged(_joystickEnabled);
 }
 
+/// Set by the display page that holds manual foil control, so that the rest of
+/// the HMI can see that the foils are under operator command.
+void Vehicle::setManualFoilControlActive(bool active)
+{
+    if (_manualFoilControlActive == active) {
+        return;
+    }
+    _manualFoilControlActive = active;
+    emit manualFoilControlActiveChanged();
+}
+
 void Vehicle::_activeVehicleChanged(Vehicle *newActiveVehicle)
 {
     if (newActiveVehicle == this){
@@ -1517,24 +1528,17 @@ void Vehicle::forceDisarm(void)
                    21196);  // force disarm
 }
 
-void Vehicle::followingSeasOn(void)
+void Vehicle::followingSeasOn(int newState)
 {
-    float wave_state = (float)_vehicleFactGroup->waveState()->rawValue().toUInt();
-    uint8_t current_state = _vehicleFactGroup->followingSeas()->rawValue().toUInt();
-    float new_state;
-    if(current_state == 0) {
-        new_state = 1.0f;
-    } else if (current_state == 1) {
-        new_state = 0.0f;
-    } else {
-        new_state = 0.0f;
-    }
+    const float waveState = static_cast<float>(_vehicleFactGroup->waveState()->rawValue().toUInt());
+    // The next state is chosen by the QML. This function only sends the command.
+    // The vehicle answers with the new state in the boat_state message.
+    const float requestedState = static_cast<float>(qBound(0, newState, 2));
     sendMavCommand(_defaultComponentId,
                    MAV_CMD_FOLLOWING_SEAS,
-                   true,
-                    new_state,
-                    wave_state);    // show error if fails
-    // _vehicleFactGroup->followingSeas()->setRawValue(true);
+                   true,                  // show error if fails
+                   requestedState,
+                   waveState);
 }
 
 void Vehicle::waveStateOn(void)

@@ -10,6 +10,11 @@ Item {
     property var acuModeLabels: ["RUNNING", "RUNNING", "CALIBRATING", "IDLE", "ZERO", "OFF", "ERROR"]
     property var acu1Mode: vehicle ? vehicle.acu1Mode.rawValue : 0
     property var acu2Mode: vehicle ? vehicle.acu2Mode.rawValue : 0
+
+    /// The foil and interceptor graphics only draw a commanded position while the
+    /// flight controller owns the foils. Manual foil control takes them over, the
+    /// same way a disarm does, so the overview shows no angles then.
+    readonly property bool _showFoilCommands: !!vehicle && vehicle.armed && !vehicle.manualFoilControlActive
     // Fixed-pixel layout tokens for this page.
     property real _vesselImageCenterOffsetYPx:   -60
     property real _topRowTopMarginPx:            270
@@ -145,7 +150,7 @@ Item {
                 onLoaded: {
                     item.foilAngle = Qt.binding(function() { return vehicle ? vehicle.commandBowPs.rawValue : 0 })
                     item.highSpeed = Qt.binding(function() { return vehicle ? vehicle.groundSpeed.rawValue > 20 : false })
-                    item.showFoil = Qt.binding(function() { return vehicle ? vehicle.armed : false })
+                    item.showFoil = Qt.binding(function() { return root._showFoilCommands })
                     item.foilName = "BOW PS"
                 }
             }
@@ -159,7 +164,7 @@ Item {
                 onLoaded: {
                     item.foilAngle = Qt.binding(function() { return vehicle ? vehicle.commandMainPs.rawValue : 0 })
                     item.highSpeed = Qt.binding(function() { return vehicle ? vehicle.groundSpeed.rawValue > 20 : false })
-                    item.showFoil = Qt.binding(function() { return vehicle ? vehicle.armed : false })
+                    item.showFoil = Qt.binding(function() { return root._showFoilCommands })
                     item.foilName = "AFT PS"
                 }
             }
@@ -178,7 +183,7 @@ Item {
                 onLoaded: {
                     item.foilAngle = Qt.binding(function() { return vehicle ? vehicle.commandBowSb.rawValue : 0 })
                     item.highSpeed = Qt.binding(function() { return vehicle ? vehicle.groundSpeed.rawValue > 20 : false })
-                    item.showFoil = Qt.binding(function() { return vehicle ? vehicle.armed : false })
+                    item.showFoil = Qt.binding(function() { return root._showFoilCommands })
                     item.foilName = "BOW SB"
                     item.inverted = true
                 }
@@ -192,7 +197,7 @@ Item {
                 onLoaded: {
                     item.foilAngle = Qt.binding(function() { return vehicle ? vehicle.commandMainSb.rawValue : 0 })
                     item.highSpeed = Qt.binding(function() { return vehicle ? vehicle.groundSpeed.rawValue > 20 : false })
-                    item.showFoil = Qt.binding(function() { return vehicle ? vehicle.armed : false })
+                    item.showFoil = Qt.binding(function() { return root._showFoilCommands })
                     item.foilName = "AFT SB"
                     item.inverted = true
                 }
@@ -209,7 +214,7 @@ Item {
             onLoaded: {
                 item.starboardDeployment = Qt.binding(function() { return vehicle ? vehicle.commandInterSb.rawValue * 2 : 0 })
                 item.portDeployment = Qt.binding(function() { return vehicle ? vehicle.commandInterPs.rawValue * 2 : 0 })
-                item.showInterceptor = Qt.binding(function() { return vehicle ? vehicle.armed : false })
+                item.showInterceptor = Qt.binding(function() { return root._showFoilCommands })
                 item.stbdVisible = Qt.binding(function() { return acu1Mode !== 5 })
                 item.portVisible = Qt.binding(function() { return acu2Mode !== 5 })
             }

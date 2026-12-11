@@ -1,17 +1,86 @@
 # Progress
 
+## Airy manual foil voltage control and manual mode flag
+
+Done on 2026-12-11.
+
+- `src/FlightDisplay/Airy/Page3.qml` has a new panel below the refill valve panel. The panel shows `FCB_SIM_MAX_V` and changes it by 0.2 volt per press, from 0 to 10. Each press writes the parameter once, so the parameter channel sees a single `PARAM_SET`. The manual foil control keeps the 300 ms `ACTUATORS_OFFBOARD_CONTROL` stream, unchanged.
+- `Vehicle` has a new read and write property `manualFoilControlActive` (`src/Vehicle/Vehicle.h`, `src/Vehicle/Vehicle.cc`). `Page3` sets it while the manual control panel is expanded and the link is up. Other QML reads it as `globals.activeVehicle.manualFoilControlActive`.
+- The flag drops when the panel closes, when the link reports `communicationLost`, when the active vehicle changes, and when the page is destroyed.
+- The panel shows `N/A` and disables both buttons until the parameter list arrives.
+- The page scroll area stops 44 px above the bottom edge, because the FlyView bottom navigation bar draws over the pages. `_bottomBarInset` holds that height, so the lowest panel can scroll clear of the bar.
+- The sidebar mode display (`src/QmlControls/FlightModeIndicator.qml`, used by both boat toolbars) shows `MANUAL` in amber while `manualFoilControlActive` is true. Otherwise it shows the vehicle flight mode with the existing cruise and approach colors.
+- Airy `Page1` hides the four foil angles and the interceptor graphic while `manualFoilControlActive` is true, which is the same display as a disarm. `_showFoilCommands` holds that condition.
+- Not wired yet: `FCB_SIM_MODE` and the six `FCB_SIM_1` to `FCB_SIM_6` surface parameters. The move from the message to parameters is still open. See `activeContext.md` for the reasons.
+- Test: Airy debug build, zero errors.
+
 ## What works
 
-- Boat switch: `QGC_BOAT=GERRIS` (default) or `QGC_BOAT=AIRY` in `src/FlightDisplay/CMakeLists.txt`. Each boat has its own page set under `src/FlightDisplay/Gerris` and `src/FlightDisplay/Airy`. The backend is shared, so one binary serves one boat per build.
+- Boat switch: `QGC_BOAT=GERRIS` (default) or `QGC_BOAT=AIRY` in `src/FlightDisplay/CMakeLists.txt`. Each boat has its own page set and its own right sidebar under `src/FlightDisplay/Gerris` and `src/FlightDisplay/Airy`. The Airy sidebar also owns its status panel (`AiryMainStatusIndicator.qml`, the old `OFF` / `ON` text from commit `d2ee65b8`). The backend is shared, so one binary serves one boat per build.
 - Gerris telemetry pages: `Page1`, `Page3`, `Page4` in `src/FlightDisplay/Gerris`.
 - Airy pages: `Page1` (foils with `InterceptorDeploy`), `Page2` (freeboard), `Page3` (actuator control), `Page4` in `src/FlightDisplay/Airy`. Every vehicle fact and method they use already exists on this branch.
 
-Boat switch verification on 2026-11-18: both `QGC_BOAT=GERRIS` and `QGC_BOAT=AIRY` configure, build and link with zero errors. Both binaries pass a 20 second offscreen smoke test with no QML errors.
+Boat switch verification on 2026-11-18: both `QGC_BOAT=GERRIS` and `QGC_BOAT=AIRY` configure, build and link with zero errors. Both binaries pass a smoke test with no QML errors.
+
+Following seas on 2026-11-18: `Vehicle::followingSeasOn(int newState)` sends the state that the QML asks for. The cycle `OFF` to `NORMAL` to `HIGH` and back to `OFF` lives in the sidebar mouse area. The airy branch had this three step cycle in C++; the main branch had reduced it to two steps.
 - Gerris fact groups for ACU, BCM, BMS, charger, DCDC, inverter, alarms and warnings.
 - Setup pages, parameter editor, link manager, settings.
 - MAVLink dialect from the Airy fork.
 - Day and night mode buttons.
 - English and Spanish.
+
+## Airy status page and text scale
+
+Done on 2026-12-10.
+
+Airy `Page4` is a status panel with six cards: ultrasonic starboard, ultrasonic port, motion sensor, speed over ground, inputs and boat heave. The "Reboot FCU" and "Reboot HMI" buttons sit in a row above the centred grid.
+
+- New `sog` fact in `VehicleFactGroup`, filled from `BOAT_SPEED.sog`. `groundSpeed` still carries `control_speed`.
+- Five last-seen facts hold the receive time in epoch milliseconds: `ussLastSeen`, `heaveLastSeen`, `attitudeLastSeen`, `speedLastSeen`, `joystickLastSeen`.
+- Page4 checks the age every 500 ms. A message stream older than 3000 ms reads NOT OK in red and hides the value. A card with no message since startup reads NOT OK.
+- State byte 255 reads NOT OK. Any other value reads OK.
+- Text on the four card pages, `Page2` and the two Gerris `Page1` labels is 15 percent larger through a `_fontScale` constant. Card and slider sizes stay the same.
+- The ultrasonic decode already exists in `VehicleFactGroup::_handleUss`. If the Airy sensor values stay at zero, check the sender system id: `Vehicle::_mavlinkMessageReceived` drops any message whose sysid differs from the vehicle id.
+- Test: the Airy build links, and a 12 s offscreen run reports no QML error. The Gerris pages do not compile in this build, so they were checked with `qmllint` only.
+
+## Numeric keypad height
+
+Done on 2026-12-11.
+
+`ParameterEditorDialog` draws its own numeric keypad (`src/QmlControls/NumericKeypad.qml`). The parameter editor does not use the system keyboard for a number.
+
+- `keyHeight` changed from `ScreenTools.minTouchPixels * 1.5` to `ScreenTools.minTouchPixels * 3`. On a desktop screen a key grows from about 28 px to about 57 px.
+- The dialog content sits in a `QGCFlickable`, so a keypad that is too tall for the screen scrolls.
+- Test: the Airy build links. The keypad opens only with a vehicle connected, so the visual check is still open.
+
+## Parameter table density
+
+Done on 2026-12-11.
+
+- `src/QmlControls/ParameterEditor.qml` shows the parameter text 15 percent larger (`_parameterPointSize`).
+- One row is 1.8 times the default font height (`_parameterRowHeight`), so the screen holds fewer parameters.
+- The row spacing changed from a quarter to a third of the default font height.
+- The left category and group column keeps its size.
+- Test: the QML cache compiled and the binary linked. The page opens only with a vehicle connected, so the visual check is still open.
+
+## Exit button in the tool drawer
+
+Done on 2026-12-11.
+
+- `src/UI/MainWindow.qml` replaced the bare "Exit <tool>" label and its text-sized mouse area with a button.
+- The button fills the toolbar height less 2 px, has a background (`qgcPal.button`) and a pressed highlight, and has a minimum width of `ScreenTools.minTouchPixels * 3`. It grows with the tool title.
+- Test: the QML cache compiled, the binary linked, and an 8 s offscreen run reports no QML error.
+
+## Filtered bow pitch on Page2
+
+Done on 2026-12-11.
+
+- `src/FlightDisplay/Page2.qml` turns the bow image with a filtered pitch instead of the raw pitch.
+- The filter is a second order low pass: two cascaded first order stages in a 100 ms timer. Each stage uses `alpha = dt / (tau + dt)`, with `tau = _pitchFilterPeriodMs / (2 * pi)`.
+- The cutoff period is 10 s. A wave with a 10 s period comes out at half amplitude. A 4 s wave loses about 86 percent of its amplitude.
+- The filter starts at the first reading and resets when the vehicle changes.
+- The trim, heel and draught labels still show the raw pitch.
+- Test: build and a 14 s offscreen run with a connected vehicle, no QML error.
 
 ## Done in the first removal pass
 

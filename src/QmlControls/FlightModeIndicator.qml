@@ -38,6 +38,7 @@ Item {
     // Flight mode colors
     property color colorCruise:   Qt.rgba(0.204, 0.596, 0.859, 0.3)  // blue
     property color colorApproach:   Qt.rgba(0.153, 0.682, 0.376, 0.3)  // green
+    property color colorManual:     Qt.rgba(0.950, 0.610, 0.070, 0.6)  // amber
 
     function getModeColor(modeName) {
         if (modeName.toLowerCase().includes("cruise")) {
@@ -48,7 +49,12 @@ Item {
         return '#ffffff' // default gray
     }
 
-    property color displayColor: activeVehicle ? getModeColor(activeVehicle.flightMode) : "#ffffff"
+    /// True while a display page holds manual foil control. The foils then answer
+    /// to the operator and not to the flight mode, so the mode display says so.
+    property bool manualModeActive: activeVehicle ? activeVehicle.manualFoilControlActive : false
+
+    property color displayColor: !activeVehicle ? "#ffffff"
+                                 : (manualModeActive ? colorManual : getModeColor(activeVehicle.flightMode))
     
     function showFlightModeDrawer() {
         mainWindow.showIndicatorDrawer(drawerComponent, control)
@@ -78,7 +84,8 @@ Item {
         }
 
         Label {
-            text:                   activeVehicle ? activeVehicle.flightMode : qsTr("N/A", "No data to display")
+            text:                   !activeVehicle ? qsTr("N/A", "No data to display")
+                                                    : (control.manualModeActive ? qsTr("MANUAL") : activeVehicle.flightMode)
             color:                  "white"
             font.pixelSize:         28
             font.bold:              true

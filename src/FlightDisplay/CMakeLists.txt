@@ -7,13 +7,20 @@ set_property(CACHE QGC_BOAT PROPERTY STRINGS GERRIS AIRY)
 
 if(QGC_BOAT STREQUAL "AIRY")
     set(_qgc_boat_dir "Airy")
+    set(_qgc_boat_toolbar "AiryFlyViewToolBar")
+    # The old status panel text (OFF / ON) belongs to the Airy boat only.
+    set(_qgc_boat_extra_qml Airy/AiryMainStatusIndicator.qml)
 else()
     set(_qgc_boat_dir "Gerris")
+    set(_qgc_boat_toolbar "GerrisFlyViewToolBar")
+    set(_qgc_boat_extra_qml "")
 endif()
 message(STATUS "FlightDisplay boat pages: ${_qgc_boat_dir} (QGC_BOAT=${QGC_BOAT})")
 
 set(_qgc_boat_qml_files
     ${_qgc_boat_dir}/FlyView.qml
+    ${_qgc_boat_dir}/${_qgc_boat_toolbar}.qml
+    ${_qgc_boat_extra_qml}
     ${_qgc_boat_dir}/Page1.qml
     ${_qgc_boat_dir}/Page3.qml
     ${_qgc_boat_dir}/Page4.qml

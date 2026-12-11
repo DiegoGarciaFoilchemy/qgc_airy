@@ -76,7 +76,7 @@ Item {
     //     bottomEdgeLeftInset:    _pipView.bottomEdgeLeftInset
     // }
 
-    FlyViewToolBar {
+    AiryFlyViewToolBar {
         id:         toolbar
         visible:    true
     }

@@ -76,7 +76,7 @@ Item {
     //     bottomEdgeLeftInset:    _pipView.bottomEdgeLeftInset
     // }
 
-    FlyViewToolBar {
+    GerrisFlyViewToolBar {
         id:         toolbar
         visible:    true
     }

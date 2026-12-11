@@ -152,7 +152,7 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 color: "#ffffff"
-                font.pixelSize: 28
+                font.pixelSize: 32
                 font.bold: true
                 horizontalAlignment: Text.AlignHCenter
 
@@ -268,7 +268,7 @@ Item {
             anchors.bottomMargin: 4
             text: "RUDDER"
             color: "#ffffff"
-            font.pixelSize: 26
+            font.pixelSize: 30
         }
 
         Loader {

@@ -11,6 +11,7 @@
 #include "Vehicle.h"
 #include "QGC.h"
 
+#include <QtCore/QDateTime>
 #include <QtGui/QQuaternion>
 #include <QtGui/QVector3D>
 
@@ -24,6 +25,7 @@ VehicleFactGroup::VehicleFactGroup(QObject *parent)
     _addFact(&_pitchRateFact);
     _addFact(&_yawRateFact);
     _addFact(&_groundSpeedFact);
+    _addFact(&_sogFact);
     _addFact(&_airSpeedFact);
     _addFact(&_airSpeedSetpointFact);
     _addFact(&_climbRateFact);
@@ -136,6 +138,11 @@ VehicleFactGroup::VehicleFactGroup(QObject *parent)
     _addFact(&_joystickXFact);
     _addFact(&_joystickYFact);
     _addFact(&_joystickZFact);
+    _addFact(&_ussLastSeenFact);
+    _addFact(&_heaveLastSeenFact);
+    _addFact(&_attitudeLastSeenFact);
+    _addFact(&_speedLastSeenFact);
+    _addFact(&_joystickLastSeenFact);
 
     _hobbsFact.setRawValue(QStringLiteral("0000:00:00"));
     _followingSeasFact.setRawValue(0);
@@ -249,6 +256,7 @@ void VehicleFactGroup::_handleAttitude(Vehicle *vehicle, const mavlink_message_t
     pitchRate()->setRawValue(attitude.pitch_rate);
     yawRate()->setRawValue(attitude.yaw_rate);
     attitudeState()->setRawValue(attitude.state);
+    _attitudeLastSeenFact.setRawValue(static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
     _setTelemetryAvailable(true);
 }
 
@@ -355,8 +363,8 @@ void VehicleFactGroup::_handleMarsunActuator(const mavlink_message_t &message)
             acu1Target()->setRawValue(msg.target);
             acu1Status()->setRawValue(msg.status);
             acu1Mode()->setRawValue(msg.mode);
-            acu1ValveCmd()->setRawValue(msg.valve_cmd * 10);
-            acu1ValveFeedback()->setRawValue(msg.valve_feedback);
+            acu1ValveCmd()->setRawValue(msg.valve_cmd * 10.f);
+            acu1ValveFeedback()->setRawValue(msg.valve_feedback * 10.f);
             break;
         case 1:
             acu2Angle()->setRawValue(msg.position);
@@ -364,8 +372,8 @@ void VehicleFactGroup::_handleMarsunActuator(const mavlink_message_t &message)
             acu2Target()->setRawValue(msg.target);
             acu2Status()->setRawValue(msg.status);
             acu2Mode()->setRawValue(msg.mode);
-            acu2ValveCmd()->setRawValue(msg.valve_cmd * 10);
-            acu2ValveFeedback()->setRawValue(msg.valve_feedback);
+            acu2ValveCmd()->setRawValue(msg.valve_cmd * 10.f);
+            acu2ValveFeedback()->setRawValue(msg.valve_feedback * 10.f);
             break;
         case 2:
             acu3Angle()->setRawValue(msg.position);
@@ -373,8 +381,8 @@ void VehicleFactGroup::_handleMarsunActuator(const mavlink_message_t &message)
             acu3Target()->setRawValue(msg.target);
             acu3Status()->setRawValue(msg.status);
             acu3Mode()->setRawValue(msg.mode);
-            acu3ValveCmd()->setRawValue(msg.valve_cmd * 10);
-            acu3ValveFeedback()->setRawValue(msg.valve_feedback);
+            acu3ValveCmd()->setRawValue(msg.valve_cmd * 10.f);
+            acu3ValveFeedback()->setRawValue(msg.valve_feedback * 10.f);
             break;
         case 3:
             acu4Angle()->setRawValue(msg.position);
@@ -382,8 +390,8 @@ void VehicleFactGroup::_handleMarsunActuator(const mavlink_message_t &message)
             acu4Target()->setRawValue(msg.target);
             acu4Status()->setRawValue(msg.status);
             acu4Mode()->setRawValue(msg.mode);
-            acu4ValveCmd()->setRawValue(msg.valve_cmd * 10);
-            acu4ValveFeedback()->setRawValue(msg.valve_feedback);
+            acu4ValveCmd()->setRawValue(msg.valve_cmd * 10.f);
+            acu4ValveFeedback()->setRawValue(msg.valve_feedback * 10.f);
             break;
         case 4:
             acu5Angle()->setRawValue(msg.position);
@@ -391,8 +399,8 @@ void VehicleFactGroup::_handleMarsunActuator(const mavlink_message_t &message)
             acu5Target()->setRawValue(msg.target);
             acu5Status()->setRawValue(msg.status);
             acu5Mode()->setRawValue(msg.mode);
-            acu5ValveCmd()->setRawValue(msg.valve_cmd * 10);
-            acu5ValveFeedback()->setRawValue(msg.valve_feedback);
+            acu5ValveCmd()->setRawValue(msg.valve_cmd * 10.f);
+            acu5ValveFeedback()->setRawValue(msg.valve_feedback * 10.f);
             break;
         case 5:
             acu6Angle()->setRawValue(msg.position);
@@ -400,8 +408,8 @@ void VehicleFactGroup::_handleMarsunActuator(const mavlink_message_t &message)
             acu6Target()->setRawValue(msg.target);
             acu6Status()->setRawValue(msg.status);
             acu6Mode()->setRawValue(msg.mode);
-            acu6ValveCmd()->setRawValue(msg.valve_cmd * 10);
-            acu6ValveFeedback()->setRawValue(msg.valve_feedback);
+            acu6ValveCmd()->setRawValue(msg.valve_cmd * 10.f);
+            acu6ValveFeedback()->setRawValue(msg.valve_feedback * 10.f);
             break;
         default:
             break;
@@ -429,6 +437,7 @@ void VehicleFactGroup::_handleJoystick(const mavlink_message_t &message)
     joystickY()->setRawValue(msg.y);
     joystickZ()->setRawValue(msg.z);
     joystickState()->setRawValue(msg.state);
+    _joystickLastSeenFact.setRawValue(static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
     if(msg.z == 0) {
         ballastCommand()->setRawValue(0);
     } else {
@@ -445,6 +454,7 @@ void VehicleFactGroup::_handleBoatHeave(const mavlink_message_t &message)
     mavlink_msg_boat_heave_decode(&message, &msg);
     heaveState()->setRawValue(msg.state);
     bowHeight()->setRawValue(msg.heave);
+    _heaveLastSeenFact.setRawValue(static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
     _setTelemetryAvailable(true);
 }
 
@@ -461,6 +471,7 @@ void VehicleFactGroup::_handleUss(const mavlink_message_t &message)
     uss2State()->setRawValue(msg.state[1]);
     uss3State()->setRawValue(msg.state[2]);
     uss4State()->setRawValue(msg.state[3]);
+    _ussLastSeenFact.setRawValue(static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
 
     _setTelemetryAvailable(true);
 }
@@ -493,9 +504,9 @@ void VehicleFactGroup::_handleMarsunControlState(const mavlink_message_t &messag
     bowHeight()->setRawValue(msg.bow_freeboard);
     estimatedDisplacement()->setRawValue(msg.average_freeboard);
     // controlMode()->setRawValue(msg.control_mode);
-    attitudeState()->setRawValue(msg.attitude_state);
-    heaveState()->setRawValue(msg.heave_state);
-    speedState()->setRawValue(msg.speed_state);
+    // attitudeState()->setRawValue(msg.attitude_state);
+    // heaveState()->setRawValue(msg.heave_state);
+    // speedState()->setRawValue(msg.speed_state);
     // commState()->setRawValue(msg.comm_state);
     // ballastCommand()->setRawValue(msg.ballast_command);
     commandBowSb()->setRawValue(msg.aoa_bow_sb);
@@ -529,7 +540,9 @@ void VehicleFactGroup::_handleBoatSpeed(const mavlink_message_t &message)
     mavlink_msg_boat_speed_decode(&message, &msg);
 
     groundSpeed()->setRawValue(msg.control_speed);
+    sog()->setRawValue(msg.sog);
     speedState()->setRawValue(msg.state);
+    _speedLastSeenFact.setRawValue(static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
     _setTelemetryAvailable(true);
 }
 void VehicleFactGroup::_handleBoatState(const mavlink_message_t &message)

@@ -139,14 +139,19 @@ Item {
 
     // Styling properties
     readonly property real _unitPx:     14
+
+    /// Text scale for this page. _unitPx still sets the card and slider sizes,
+    /// so the text grows without moving the layout.
+    readonly property real _fontScale:  1.15
+
     property real _outerMarginX:        _unitPx * 0.3
     property real _outerMarginY:        _unitPx * 0.2
     property real _columnGap:           _unitPx * 0.6
     property real _cardWidth:           _unitPx * 23
     property real _cardMinHeight:       _unitPx * 1
     property real _rowSpacing:          _unitPx * 0.3
-    property real _titlePixelSize:      _unitPx * 1.3
-    property real _rowPixelSize:        _unitPx * 1.1
+    property real _titlePixelSize:      _unitPx * 1.3 * _fontScale
+    property real _rowPixelSize:        _unitPx * 1.1 * _fontScale
     property real _rowInlineSpacing:    _unitPx * 0.6
     property real _contentMarginX:      _unitPx * 0.95
     property real _contentMarginY:      _unitPx * 0.4
@@ -374,7 +379,7 @@ Item {
             anchors.centerIn: parent
             text: "Reboot FCU"
             color: "white"
-            font.pixelSize: 16
+            font.pixelSize: 16 * _fontScale
         }
 
         MouseArea {
@@ -404,7 +409,7 @@ Item {
             anchors.centerIn: parent
             text: "Heave -0.05"
             color: "white"
-            font.pixelSize: 16
+            font.pixelSize: 16 * _fontScale
         }
 
         MouseArea {
@@ -433,7 +438,7 @@ Item {
             anchors.centerIn: parent
             text: "Heave +0.05"
             color: "white"
-            font.pixelSize: 16
+            font.pixelSize: 16 * _fontScale
         }
 
         MouseArea {
@@ -454,7 +459,7 @@ Item {
         text: _heaveSp2Fact ? ("Heave Target: " + Number(_heaveSp2Fact.rawValue).toFixed(2) + " m")
                             : "Heave Target: N/A"
         color: "white"
-        font.pixelSize: 16
+        font.pixelSize: 16 * _fontScale
     }
 
     // Pitch setpoint controls, placed just below the heave controls
@@ -477,7 +482,7 @@ Item {
             anchors.centerIn: parent
             text: "Pitch -0.1°"
             color: "white"
-            font.pixelSize: 16
+            font.pixelSize: 16 * _fontScale
         }
 
         MouseArea {
@@ -507,7 +512,7 @@ Item {
             anchors.centerIn: parent
             text: "Pitch +0.1°"
             color: "white"
-            font.pixelSize: 16
+            font.pixelSize: 16 * _fontScale
         }
 
         MouseArea {
@@ -527,7 +532,7 @@ Item {
         text: _pitchSp2Fact ? ("Pitch Target: " + Number(_pitchSp2Fact.rawValue).toFixed(1) + "°")
                             : "Pitch Target: N/A"
         color: "white"
-        font.pixelSize: 16
+        font.pixelSize: 16 * _fontScale
     }
 
     // Manual foil control toggle, below the Reboot FCU button
@@ -550,7 +555,7 @@ Item {
             anchors.centerIn: parent
             text: "Manual foil control"
             color: "white"
-            font.pixelSize: 13
+            font.pixelSize: 13 * _fontScale
         }
 
         MouseArea {
@@ -579,12 +584,12 @@ Item {
             Label {
                 text: title
                 color: "white"
-                font.pixelSize: 14
+                font.pixelSize: 14 * root._fontScale
             }
             Label {
                 text: Number(slider.value).toFixed(1)
                 color: "#cccccc"
-                font.pixelSize: 14
+                font.pixelSize: 14 * root._fontScale
             }
         }
 
@@ -604,9 +609,9 @@ Item {
 
         Row {
             width: parent.width
-            Label { text: minValue.toFixed(1).replace(/\.0$/, ""); color: "#888888"; width: parent.width / 3; font.pixelSize: 12; horizontalAlignment: Text.AlignLeft }
-            Label { text: "0"; color: "#888888"; width: parent.width / 3; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter }
-            Label { text: maxValue.toFixed(1).replace(/\.0$/, ""); color: "#888888"; width: parent.width / 3; font.pixelSize: 12; horizontalAlignment: Text.AlignRight }
+            Label { text: minValue.toFixed(1).replace(/\.0$/, ""); color: "#888888"; width: parent.width / 3; font.pixelSize: 12 * root._fontScale; horizontalAlignment: Text.AlignLeft }
+            Label { text: "0"; color: "#888888"; width: parent.width / 3; font.pixelSize: 12 * root._fontScale; horizontalAlignment: Text.AlignHCenter }
+            Label { text: maxValue.toFixed(1).replace(/\.0$/, ""); color: "#888888"; width: parent.width / 3; font.pixelSize: 12 * root._fontScale; horizontalAlignment: Text.AlignRight }
         }
     }
 

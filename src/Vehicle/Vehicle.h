@@ -144,6 +144,8 @@ public:
     Q_PROPERTY(float                latitude                    READ latitude                                                       NOTIFY coordinateChanged)
     Q_PROPERTY(float                longitude                   READ longitude                                                      NOTIFY coordinateChanged)
     Q_PROPERTY(bool                 joystickEnabled             READ joystickEnabled            WRITE setJoystickEnabled            NOTIFY joystickEnabledChanged)
+    /// true while the operator holds manual foil control from a display page
+    Q_PROPERTY(bool                 manualFoilControlActive     READ manualFoilControlActive    WRITE setManualFoilControlActive    NOTIFY manualFoilControlActiveChanged)
     Q_PROPERTY(int                  rcRSSI                      READ rcRSSI                                                         NOTIFY rcRSSIChanged)
     Q_PROPERTY(bool                 px4Firmware                 READ px4Firmware                                                    NOTIFY firmwareTypeChanged)
     Q_PROPERTY(bool                 apmFirmware                 READ apmFirmware                                                    NOTIFY firmwareTypeChanged)
@@ -386,7 +388,7 @@ public:
     
     Q_INVOKABLE void forceArm           ();
     Q_INVOKABLE void forceDisarm        ();
-    Q_INVOKABLE void followingSeasOn  ();
+    Q_INVOKABLE void followingSeasOn       (int newState);
     Q_INVOKABLE void waveStateOn  ();
     Q_INVOKABLE void sendManualFoils(QVariantList angles);
 
@@ -434,6 +436,9 @@ public:
 
     bool joystickEnabled            () const;
     void setJoystickEnabled         (bool enabled);
+
+    bool manualFoilControlActive    () const { return _manualFoilControlActive; }
+    void setManualFoilControlActive (bool active);
 
     // Property accesors
     int id() const{ return _id; }
@@ -809,6 +814,7 @@ public slots:
 signals:
     void coordinateChanged              (QGeoCoordinate coordinate);
     void joystickEnabledChanged         (bool enabled);
+    void manualFoilControlActiveChanged ();
     void mavlinkMessageReceived         (const mavlink_message_t& message);
     void homePositionChanged            (const QGeoCoordinate& homePosition);
     void armedPositionChanged();
@@ -989,6 +995,7 @@ private:
     QFile               _csvLogFile;
 
     bool            _joystickEnabled = false;
+    bool            _manualFoilControlActive = false;
     bool _isActiveVehicle = false;
 
     QGeoCoordinate  _coordinate;

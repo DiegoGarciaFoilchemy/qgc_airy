@@ -58,7 +58,8 @@ With QGroundControl, you're in full command of your UAV, ready to take your miss
 
 
 
-~/Qt/6.8.3/gcc_64/bin/qt-cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+~/Qt/6.8.3/gcc_64/bin/qt-cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DQGC_BOAT=AIRY
+~/Qt/6.8.3/gcc_64/bin/qt-cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DQGC_BOAT=GERRIS
 
 cmake --build build --config Debug
 

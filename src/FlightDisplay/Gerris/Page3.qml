@@ -16,13 +16,17 @@ Item {
 
     readonly property real _unitPx: 14
 
+    /// Text scale for this page. _unitPx still sets the card sizes, so the text
+    /// grows without moving the layout.
+    readonly property real _fontScale: 1.15
+
     property real _outerMarginX:   _unitPx * 0.8
     property real _outerMarginY:   _unitPx * 0.6
     property real _columnGap:      _unitPx * 0.8
     property real _rowSpacing:     _unitPx * 0.35
     property real _cardWidth:      _unitPx * 24
-    property real _titlePixelSize: _unitPx * 1.3
-    property real _rowPixelSize:   _unitPx * 1.1
+    property real _titlePixelSize: _unitPx * 1.3 * _fontScale
+    property real _rowPixelSize:   _unitPx * 1.1 * _fontScale
     property real _rowInlineSpacing: _unitPx * 0.6
     property real _contentMarginX: _unitPx * 0.95
     property real _contentMarginY: _unitPx * 0.4

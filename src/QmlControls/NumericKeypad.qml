@@ -23,8 +23,9 @@ GridLayout {
     /// The TextField/TextInput which receives the key presses.
     property var textField: null
 
-    /// Height of a single key.
-    property real keyHeight: ScreenTools.minTouchPixels * 1.5
+    /// Height of a single key. The platform minimum (about 5 mm) is too short
+    /// for a touch screen on a moving boat, so use three times that value.
+    property real keyHeight: ScreenTools.minTouchPixels * 3
 
     columns: 4
     rowSpacing: ScreenTools.defaultFontPixelWidth / 4

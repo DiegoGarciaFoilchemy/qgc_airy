@@ -21,6 +21,7 @@ class VehicleFactGroup : public FactGroup
     Q_PROPERTY(Fact *pitchRate              READ pitchRate              CONSTANT)
     Q_PROPERTY(Fact *yawRate                READ yawRate                CONSTANT)
     Q_PROPERTY(Fact *groundSpeed            READ groundSpeed            CONSTANT)
+    Q_PROPERTY(Fact *sog                    READ sog                    CONSTANT)
     Q_PROPERTY(Fact *airSpeed               READ airSpeed               CONSTANT)
     Q_PROPERTY(Fact *airSpeedSetpoint       READ airSpeedSetpoint       CONSTANT)
     Q_PROPERTY(Fact *climbRate              READ climbRate              CONSTANT)
@@ -131,6 +132,14 @@ class VehicleFactGroup : public FactGroup
     Q_PROPERTY(Fact *joystickX            READ joystickX           CONSTANT)
     Q_PROPERTY(Fact *joystickY            READ joystickY           CONSTANT)
     Q_PROPERTY(Fact *joystickZ            READ joystickZ           CONSTANT)
+    /// Last receive time of each message, in milliseconds since the Unix epoch.
+    /// The pages compare the value against their own clock to detect a stopped
+    /// message stream. Zero means that no message has arrived yet.
+    Q_PROPERTY(Fact *ussLastSeen           READ ussLastSeen          CONSTANT)
+    Q_PROPERTY(Fact *heaveLastSeen         READ heaveLastSeen        CONSTANT)
+    Q_PROPERTY(Fact *attitudeLastSeen      READ attitudeLastSeen     CONSTANT)
+    Q_PROPERTY(Fact *speedLastSeen         READ speedLastSeen        CONSTANT)
+    Q_PROPERTY(Fact *joystickLastSeen      READ joystickLastSeen     CONSTANT)
     
 
 public:
@@ -145,6 +154,7 @@ public:
     Fact *airSpeed() { return &_airSpeedFact; }
     Fact *airSpeedSetpoint() { return &_airSpeedSetpointFact; }
     Fact *groundSpeed() { return &_groundSpeedFact; }
+    Fact *sog() { return &_sogFact; }
     Fact *climbRate() { return &_climbRateFact; }
     Fact *altitudeRelative() { return &_altitudeRelativeFact; }
     Fact *altitudeAMSL() { return &_altitudeAMSLFact; }
@@ -252,6 +262,11 @@ public:
     Fact *joystickX() { return &_joystickXFact; }
     Fact *joystickY() { return &_joystickYFact; }
     Fact *joystickZ() { return &_joystickZFact; }
+    Fact *ussLastSeen() { return &_ussLastSeenFact; }
+    Fact *heaveLastSeen() { return &_heaveLastSeenFact; }
+    Fact *attitudeLastSeen() { return &_attitudeLastSeenFact; }
+    Fact *speedLastSeen() { return &_speedLastSeenFact; }
+    Fact *joystickLastSeen() { return &_joystickLastSeenFact; }
 
     void handleMessage(Vehicle *vehicle, const mavlink_message_t &message) override;
 
@@ -283,6 +298,7 @@ protected:
     Fact _pitchRateFact = Fact(0, QStringLiteral("pitchRate"), FactMetaData::valueTypeDouble);
     Fact _yawRateFact = Fact(0, QStringLiteral("yawRate"), FactMetaData::valueTypeDouble);
     Fact _groundSpeedFact = Fact(0, QStringLiteral("groundSpeed"), FactMetaData::valueTypeDouble);
+    Fact _sogFact = Fact(0, QStringLiteral("sog"), FactMetaData::valueTypeDouble);
     Fact _airSpeedFact = Fact(0, QStringLiteral("airSpeed"), FactMetaData::valueTypeDouble);
     Fact _airSpeedSetpointFact = Fact(0, QStringLiteral("airSpeedSetpoint"), FactMetaData::valueTypeDouble);
     Fact _climbRateFact = Fact(0, QStringLiteral("climbRate"), FactMetaData::valueTypeDouble);
@@ -393,6 +409,11 @@ protected:
     Fact _joystickXFact = Fact(0, QStringLiteral("joystickX"), FactMetaData::valueTypeInt8);
     Fact _joystickYFact = Fact(0, QStringLiteral("joystickY"), FactMetaData::valueTypeInt8);
     Fact _joystickZFact = Fact(0, QStringLiteral("joystickZ"), FactMetaData::valueTypeInt8);
+    Fact _ussLastSeenFact = Fact(0, QStringLiteral("ussLastSeen"), FactMetaData::valueTypeDouble);
+    Fact _heaveLastSeenFact = Fact(0, QStringLiteral("heaveLastSeen"), FactMetaData::valueTypeDouble);
+    Fact _attitudeLastSeenFact = Fact(0, QStringLiteral("attitudeLastSeen"), FactMetaData::valueTypeDouble);
+    Fact _speedLastSeenFact = Fact(0, QStringLiteral("speedLastSeen"), FactMetaData::valueTypeDouble);
+    Fact _joystickLastSeenFact = Fact(0, QStringLiteral("joystickLastSeen"), FactMetaData::valueTypeDouble);
     float _altitudeTuningOffset = qQNaN();
 
 protected:

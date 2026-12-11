@@ -10,11 +10,55 @@ Item {
     property var  vehicle:      globals.activeVehicle
     property var bowHeight: vehicle ? vehicle.bowHeight.rawValue : 0.0
     property int overlayHeight: 165
-    property int _labelPixelSize: 16
+    property int _labelPixelSize: 18
     property real _heaveSp: vehicle ? vehicle.heaveSp.rawValue : 4.0
     property real _pitchAngle:  vehicle ? vehicle.pitch.rawValue : 0
     property real _rollAngle:   vehicle ? vehicle.roll.rawValue : 0
     property real _speedOverGround: vehicle ? vehicle.groundSpeed.rawValue : 0.0
+
+    // Filtered pitch for the bow image. The raw pitch follows the waves and the
+    // drawing jumps with them. A second order low pass keeps the slow trim.
+    // The cutoff period is _pitchFilterPeriodMs: a wave with that period comes
+    // out at half amplitude.
+    readonly property int  _pitchFilterSampleMs:   100
+    readonly property real _pitchFilterPeriodMs:   10000
+    readonly property real _pitchFilterTauMs:      _pitchFilterPeriodMs / (2 * Math.PI)
+    readonly property real _pitchFilterAlpha:      _pitchFilterSampleMs / (_pitchFilterTauMs + _pitchFilterSampleMs)
+    property real _pitchFilterStage1:   0
+    property real _pitchFilterStage2:   0
+    property real _filteredPitch:       0
+    property bool _pitchFilterPrimed:   false
+
+    Timer {
+        interval:   _pitchFilterSampleMs
+        running:    !!vehicle
+        repeat:     true
+
+        onTriggered: {
+            var rawPitch = root._pitchAngle
+
+            if (!root._pitchFilterPrimed) {
+                // Start from the first reading so the image does not swing in
+                // from zero when the vehicle connects.
+                root._pitchFilterStage1 = rawPitch
+                root._pitchFilterStage2 = rawPitch
+                root._pitchFilterPrimed = true
+            } else {
+                root._pitchFilterStage1 += root._pitchFilterAlpha * (rawPitch - root._pitchFilterStage1)
+                root._pitchFilterStage2 += root._pitchFilterAlpha * (rawPitch - root._pitchFilterStage2)
+            }
+
+            root._filteredPitch = root._pitchFilterStage2
+        }
+    }
+
+    onVehicleChanged: {
+        _pitchFilterPrimed = false
+        _pitchFilterStage1 = 0
+        _pitchFilterStage2 = 0
+        _filteredPitch     = 0
+    }
+
     // overlay height of 0 means main deck 6 meters above water line
     // overlay height of 435 means main deck at water line
     Rectangle {
@@ -35,7 +79,7 @@ Item {
             transform: Rotation {
                 origin.x: bowImage.width
                 origin.y: 0
-                angle: -_pitchAngle
+                angle: -_filteredPitch
             }
         }
 
