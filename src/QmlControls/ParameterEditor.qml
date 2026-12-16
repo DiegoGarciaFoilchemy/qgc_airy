@@ -128,7 +128,6 @@ Item {
 
         ParameterEditorDialog {
             fact:           _editorDialogFact
-            showRCToParam:  _showRCToParam
         }
     }
 

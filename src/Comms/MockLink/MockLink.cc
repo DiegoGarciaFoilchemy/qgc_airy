@@ -476,13 +476,7 @@ void MockLink::_sendFcb35ControlState()
         interceptorPs, // interceptor_ps
         heave, // bow_freeboard
         0.0f, // average_freeboard
-        0,    // control_mode
-        0,    // following_seas
-        0,    // wave_state
-        0,    // attitude_state
-        0,    // heave_state
-        0,    // speed_state
-        0    // actuators_state
+        0    // ballasting
     );
     respondWithMavlinkMessage(msg);
 }

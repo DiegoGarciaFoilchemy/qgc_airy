@@ -82,6 +82,10 @@ Done on 2026-12-11.
 - The trim, heel and draught labels still show the raw pitch.
 - Test: build and a 14 s offscreen run with a connected vehicle, no QML error.
 
+## Parameter dialog warning removed
+
+The "Warning: Modifying values while vehicle is in flight..." text was removed from `src/QmlControls/ParameterEditorDialog.qml`.
+
 ## Done in the first removal pass
 
 - 3D viewer off: `QGC_VIEWER3D=OFF`, `import Viewer3D` dropped from `FlyView.qml`, 39 3D entries dropped from `qgroundcontrol.qrc`, the 3D icon dropped from `qgcimages.qrc`.

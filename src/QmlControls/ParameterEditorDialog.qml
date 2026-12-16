@@ -27,7 +27,6 @@ QGCPopupDialog {
     buttons:    Dialog.Save | (validate ? 0 : Dialog.Cancel)
 
     property Fact   fact
-    property bool   showRCToParam:  false
     property bool   validate:       false
     property string validateValue
     property bool   setFocus:       true    ///< true: focus is set to text field on display, false: focus not set (works around strange virtual keyboard bug with FactValueSlider
@@ -44,10 +43,10 @@ QGCPopupDialog {
     QGCPalette { id: qgcPal; colorGroupEnabled: true }
 
     onAccepted: {
-        if (bitmaskColumn.visible && !manualEntry.checked) {
+        if (bitmaskColumn.visible) {
             fact.value = bitmaskValue();
             fact.valueChanged(fact.value)
-        } else if (factCombo.visible && !manualEntry.checked) {
+        } else if (factCombo.visible) {
             fact.enumIndex = factCombo.currentIndex
         } else {
             var errorString = fact.validate(valueField.text, forceSave.checked)
@@ -112,7 +111,7 @@ QGCPopupDialog {
                 inputMethodHints:   (fact.typeIsString || ScreenTools.isiOS) ? // iOS numeric keyboard has no done button, we can't use it
                                         Qt.ImhNone :
                                         Qt.ImhFormattedNumbersOnly  // Forces use of virtual numeric keyboard
-                visible:            !_showCombo || validate || manualEntry.checked
+                visible:            !_showCombo || validate
             }
 
             QGCComboBox {
@@ -220,49 +219,10 @@ QGCPopupDialog {
             text:       qsTr("Application restart required after change")
         }
 
-        QGCLabel {
-            Layout.fillWidth:   true
-            wrapMode:   Text.WordWrap
-            text:       qsTr("Warning: Modifying values while vehicle is in flight can lead to vehicle instability and possible vehicle loss. ") +
-                        qsTr("Make sure you know what you are doing and double-check your values before Save!")
-            visible:    fact.componentId != -1
-        }
-
         QGCCheckBox {
             id:         forceSave
             visible:    false
             text:       qsTr("Force save (dangerous!)")
         }
-
-        QGCCheckBox {
-            id:         _advanced
-            text:       qsTr("Advanced settings")
-            visible:    showRCToParam || factCombo.visible || bitmaskColumn.visible
-        }
-
-        // Checkbox to allow manual entry of enumerated or bitmask parameters
-        QGCCheckBox {
-            id:         manualEntry
-            visible:    _advanced.checked && (factCombo.visible || bitmaskColumn.visible)
-            text:       qsTr("Manual Entry")
-
-            onClicked: {
-                valueField.text = fact.valueString
-            }
-        }
-
-        QGCButton {
-            text:       qsTr("Set RC to Param")
-            visible:    _advanced.checked && !validate && showRCToParam
-            onClicked:  rcToParamDialog.createObject(mainWindow).open()
-        }
     } // Column
-
-    Component {
-        id: rcToParamDialog
-
-        RCToParamDialog {
-            tuningFact: fact
-        }
-    }
 }
